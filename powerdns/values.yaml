@@ -45,31 +45,48 @@ pdns:
         name: pdns-api-key
         key: PDNS_RECURSOR_API_KEY
     customAllowFrom: []
-    # https://github.com/PowerDNS/pdns/blob/auth-4.9.3/dockerdata/recursor.conf
-    # https://github.com/PowerDNS/pdns/blob/auth-4.9.3/dockerdata/startup.py#L18-L23
-    # https://docs.powerdns.com/recursor/settings.html
+    # https://github.com/PowerDNS/pdns/blob/rec-5.4.9/dockerdata/recursor.conf
+    # https://github.com/PowerDNS/pdns/blob/rec-5.4.9/dockerdata/startup.py
+    # https://docs.powerdns.com/recursor/yamlsettings.html
     # This config is first templated.
     conf: |
-      local-port=8053
-      local-address=0.0.0.0, ::
-      include-dir=/etc/powerdns/recursor.d
-      # Forward everything except `unbyte.internal` to external DNS resolvers
-      forward-zones-recurse=.=8.8.8.8;8.8.4.4
-      # Forward `unbyte.internal` to the authoritative server
-      forward-zones=unbyte.internal=127.0.0.1:8052;[::1]:8052
-      {{- if .Values.pdns.recursor.customAllowFrom }}
-      allow-from={{ .Values.pdns.recursor.customAllowFrom | join ", " }}
-      {{- else }}
-      # allow-from=0.0.0.0/0, ::/0
-      {{- end }}
-      # proxy-protocol-from=0.0.0.0/0, ::/0
-      setuid=pdns
-      setgid=pdns
-      dnssec=off
+      incoming:
+        port: 8053
+        listen:
+        - 0.0.0.0
+        - '::'
+        {{- if .Values.pdns.recursor.customAllowFrom }}
+        allow_from:
+        {{- range splitList "," (join "," .Values.pdns.recursor.customAllowFrom) }}
+        - {{ trim . | quote }}
+        {{- end }}
+        {{- else }}
+        # allow_from: [0.0.0.0/0, '::/0']
+        {{- end }}
+        # proxy_protocol_from: [0.0.0.0/0, '::/0']
+      recursor:
+        include_dir: /etc/powerdns/recursor.d
+        # Forward everything except `unbyte.internal` to external DNS resolvers
+        forward_zones_recurse:
+        - zone: .
+          forwarders:
+          - 8.8.8.8
+          - 8.8.4.4
+        # Forward `unbyte.internal` to the authoritative server
+        forward_zones:
+        - zone: unbyte.internal
+          forwarders:
+          - 127.0.0.1:8052
+          - '[::1]:8052'
+        setuid: pdns
+        setgid: pdns
+      dnssec:
+        validation: 'off'
       # Log settings
-      # loglevel=9
-      # log-common-errors=yes
-      # trace=yes
+      # logging:
+      #   loglevel: 9
+      #   common_errors: true
+      #   trace: 'yes'
 
 strategy: RollingUpdate
 
@@ -88,14 +105,14 @@ image:
     repository: powerdns/pdns-auth-49
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
-    # tag: "4.9.5"
-  # https://hub.docker.com/r/powerdns/pdns-recursor-49/tags
+    # tag: "4.9.20"
+  # https://hub.docker.com/r/powerdns/pdns-recursor-54/tags
   # https://doc.powerdns.com/recursor/changelog/
   recursor:
-    repository: powerdns/pdns-recursor-49
+    repository: powerdns/pdns-recursor-54
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
-    tag: "4.9.9"
+    tag: "5.4.9"
 imagePullSecrets: []
 
 nameOverride: ""

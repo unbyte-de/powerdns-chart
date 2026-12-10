@@ -58,7 +58,7 @@ kubectl create secret generic pdns-api-key \
 ```bash
 helm upgrade --install powerdns \
   oci://ghcr.io/unbyte-de/powerdns-chart/powerdns \
-  --version 0.4.0 \
+  --version 0.5.0 \
   --namespace powerdns \
   --create-namespace
 ```
